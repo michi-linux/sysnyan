@@ -58,7 +58,7 @@ jobs:
           name: release-assets
           path: target/release-assets/*/
 
-      # `just release` publishes the release with its notes and the Arch tarball; whichever side finishes first creates it
+      # creates the release with its notes, or adds the assets to one that already exists
       - name: Add the assets to the release
         if: github.ref_type == 'tag'
         env:

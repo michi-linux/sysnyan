@@ -5,6 +5,9 @@
 A system monitor for Linux desktops: a small collector daemon that records what
 your machine is doing, and a native app that shows it live and as history.
 
+Sysnyan is a fork of [mah3uz/sysman](https://github.com/mah3uz/sysman) (MIT) made for
+[Michi Linux](https://github.com/michi-linux): its own icon, one theme (Michi Carbonfox) and custom themes.
+
 - **`sysnyand`** runs as a user service. Every 2 seconds it samples CPU, memory,
   pressure, sensors, GPUs, disks, network, processes and more. It keeps a crash
   log on disk (every line forced to disk, so the last readings before a freeze
@@ -18,7 +21,7 @@ and Groups.
 
 ## Hardware support
 
-| | Supported | Verified on hardware |
+| | Supported | Verified on hardware (by the original project) |
 | --- | --- | --- |
 | CPU | x86: AMD (k10temp, zenpower) and Intel (coretemp, hybrid P/E cores) | AMD Ryzen 9 7950X3D |
 | NVIDIA GPU | NVML, falling back to `nvidia-smi` if NVML hangs | RTX 4090 |
@@ -31,25 +34,10 @@ kernel documentation and are marked unverified.
 
 ## Install
 
-### Arch Linux
-
-From the AUR, either `sysnyan` (builds the release from source) or `sysnyan-bin`
-(prebuilt):
-
-```bash
-yay -S sysnyan         # or sysnyan-bin
-systemctl --user enable --now sysnyand
-```
-
-From a checkout, `just install` builds the package from the committed state,
-installs it and starts the collector. The package installs the three binaries,
-the systemd user unit, the helper's system unit (not enabled), a desktop entry
-and hicolor icons. `sudo pacman -Rns sysnyan` (or `sysnyan-bin`) removes it.
-
 ### Debian and Ubuntu
 
 Download `sysnyan_<version>-1_amd64.deb` from the
-[latest release](https://github.com/mah3uz/sysman/releases/latest) (Ubuntu 22.04
+[latest release](https://github.com/michi-linux/sysnyan/releases/latest) (Ubuntu 22.04
 or newer, Debian 12 or newer) and install it with its dependencies:
 
 ```bash
@@ -260,7 +248,7 @@ crates/schema    record types, DB schema and series naming shared by daemon and 
 crates/sysnyand   the collector daemon
 crates/sysnyan-helper  the optional privileged helper (builds an eBPF program; needs clang)
 crates/sysnyan    the GPUI app
-dist/            systemd units, desktop entry, file layout, Arch PKGBUILDs, .deb scripts, install.sh, release CI
+dist/            systemd units, desktop entry, file layout, .deb scripts, install.sh, release CI
 docs/            app design
 ```
 

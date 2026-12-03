@@ -15,7 +15,7 @@ if [[ $v != Unreleased ]]; then
   [[ -n $notes ]] || { echo "release-notes: no \"## $v\" section in CHANGELOG.md" >&2; exit 1; }
   prev=$(awk -v v="$v" '/^## / && $2 != "Unreleased" { if (seen) { print $2; exit } if ($2 == v) seen = 1 }' "$changelog")
   if [[ -n $prev ]]; then
-    notes+=$'\n\n'"**Full changelog**: https://github.com/mah3uz/sysman/compare/v$prev...v$v"
+    notes+=$'\n\n'"**Full changelog**: https://github.com/michi-linux/sysnyan/compare/v$prev...v$v"
   fi
 fi
 printf '%s\n' "$notes"

@@ -2123,7 +2123,7 @@ mod tests {
         f.sessions.insert(
             "3".into(),
             Session {
-                name: "mahfuz".into(),
+                name: "alice".into(),
                 kind: "tty".into(),
                 remote: true,
                 remote_host: "192.168.1.5".into(),
@@ -2131,7 +2131,7 @@ mod tests {
             },
         );
         let w = explain_with(&f, 812, 100, &table());
-        assert_eq!(w.sentence, "Part of mahfuz's remote login from 192.168.1.5.");
+        assert_eq!(w.sentence, "Part of alice's remote login from 192.168.1.5.");
     }
 
     #[test]

@@ -7,7 +7,7 @@ set -euo pipefail
 
 src=/src out=/out
 glibc_max=2.35
-maintainer='Mahfuz Shaikh <mah3uz@gmail.com>'
+maintainer='Mauricio Cerón Medina <ceron.maw@gmail.com>'
 
 # libraries GPUI and wgpu open with dlopen at run time, which dpkg-shlibdeps cannot see
 dlopen_depends=(libwayland-client0 libwayland-egl1 libvulkan1 libegl1)
@@ -82,7 +82,7 @@ Depends: $depends
 Recommends: smartmontools
 Section: utils
 Priority: optional
-Homepage: https://github.com/mah3uz/sysman
+Homepage: https://github.com/michi-linux/sysnyan
 Description: System monitor for Linux
  A metrics collector daemon with crash log and history, and a GPUI desktop app.
  An optional privileged helper adds SMART drive health, CPU package power,

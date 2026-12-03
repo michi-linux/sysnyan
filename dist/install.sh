@@ -4,7 +4,7 @@
 #   ./install.sh --uninstall [--purge]
 set -eu
 
-repo=mah3uz/sysman
+repo=michi-linux/sysnyan
 prefix=/usr/local
 manifest=$prefix/share/sysnyan/install-manifest
 bins='sysnyand sysnyan sysnyan-helper'
@@ -103,12 +103,6 @@ if [ "$uninstall" = 1 ]; then
     exit 0
 fi
 
-if command -v pacman >/dev/null 2>&1 && pacman -Qq sysnyan >/dev/null 2>&1; then
-    die 'sysnyan is installed by pacman; remove it first or keep using it'
-fi
-if command -v pacman >/dev/null 2>&1 && pacman -Qq sysnyan-bin >/dev/null 2>&1; then
-    die 'sysnyan-bin is installed by pacman; remove it first or keep using it'
-fi
 if command -v dpkg-query >/dev/null 2>&1 &&
     dpkg-query -W -f='${Status}' sysnyan 2>/dev/null | grep -q 'install ok installed'; then
     die 'sysnyan is installed by dpkg; remove it first or keep using it'

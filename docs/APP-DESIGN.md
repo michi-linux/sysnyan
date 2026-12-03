@@ -64,20 +64,22 @@ crates/sysnyan/src/
 
 ## 4. Visual tokens
 
-Dark and light, with System following the desktop; every token lives in
-`ui/theme.rs`. The table gives the dark values.
+One built-in theme, Michi Carbonfox, plus any theme file in the config `themes/` folder. Every token lives in
+`ui/theme.rs`; a theme sets them from a TOML file (`ui/themes/michi-carbonfox.toml` is the built-in one) and the
+tokens it leaves out keep the base mode's value. The table gives the Michi Carbonfox values.
 
-| Token | Dark |
+| Token | Michi Carbonfox |
 | --- | --- |
-| window | `#21232F` (blue-grey, not black) |
-| panel fill | white 5% over window |
-| card fill / hover | white 5% / 8% |
-| hairline | white 8%, 0.5 px |
-| text / secondary / tertiary | white 92% / 60% / 38% |
-| green orange red blue teal purple pink indigo | `30D158 FF9F0A FF453A 0A84FF 40C8E0 BF5AF2 FF375F 5E5CE6` |
+| window | `#161616` |
+| panel fill | `#1C1C1C` |
+| card fill / hover | `#282828` / `#303030` |
+| hairline | `#484848`, 0.5 px |
+| text / secondary / tertiary | `#F2F4F8` / 70% / 40% |
+| accent / text on accent | `#FF9F43` / `#161616` |
+| green orange red blue teal purple pink indigo | `25BE6A FF9F43 EE5396 78A9FF 3DDBD9 BE95FF FF7EB6 8D8DFF` |
 
-Selected segments of every segmented control and range picker are filled with
-the accent blue.
+Selected segments of every segmented control and range picker, toggles and links use the accent; `blue` is a
+colour of data and stays blue whatever the accent is.
 
 Metric colours: CPU green with 60/85 bands, memory pressure orange, app memory
 blue, cache teal, kernel purple, swap indigo, download green, upload red, disk

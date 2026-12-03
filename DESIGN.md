@@ -40,7 +40,7 @@ crates/sysnyan-helper       optional privileged helper: RAPL, /proc I/O, SMART, 
 crates/sysnyan              GPUI app
 dist/sysnyand.service       systemd user unit
 dist/sysnyan-helper.service systemd system unit for the helper (not enabled)
-dist/arch, dist/deb        Arch and Debian packaging; dist/install.sh for other distributions
+dist/deb                   Debian package scripts; dist/install.sh for other distributions
 ```
 
 | What | Path |

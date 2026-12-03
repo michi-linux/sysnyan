@@ -1,6 +1,18 @@
 # Changelog
 
+Versions up to 0.3.0 are sysman's, from before the fork.
+
 ## Unreleased
+
+- **Sysnyan:** the fork for Michi Linux. The program, daemon and helper are now `sysnyan`, `sysnyand` and
+  `sysnyan-helper`. On first start the old `~/.config/sysman` and `~/.local/share/sysman` are moved to their `sysnyan`
+  names, history included.
+- **Themes:** Michi Carbonfox is the only built-in theme; the light and dark appearances and the setting that followed
+  the desktop are gone. Settings has a Theme selector, and every `.toml` file in `~/.config/sysnyan/themes/` is listed
+  in it. The interface accent is its own colour, apart from the blue of the data.
+- **Icon:** a new icon and banner, and a symbolic icon (`sysnyan-symbolic`) for notifications and trays.
+- The website, the AUR packages and their release recipes were upstream's and are removed. Releases are built by GitHub
+  from a tag.
 
 - **Sensor labels and scaling:** `[modules.hwmon.sensors]` in `config.toml` names a sensor (`fan7 = { label = "Pump" }`)
   and turns a Super I/O chip's pin voltage into the rail's voltage (`in1 = { multiply = 12.0 }`). Scaled values reach

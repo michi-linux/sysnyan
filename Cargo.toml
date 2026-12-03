@@ -5,7 +5,7 @@ members = ["crates/config", "crates/journal", "crates/schema", "crates/sysnyan",
 [workspace.package]
 edition = "2024"
 version = "0.3.0"
-authors = ["Mahfuz <mah3uz@gmail.com>"]
+authors = ["Mahfuz <mah3uz@gmail.com>", "Mauricio Cerón Medina"]
 license = "MIT"
 
 [workspace.dependencies]
