@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>sysnyan — Linux system monitor with history and a crash log</title>
+    <meta name="description" content="sysnyan records CPU, memory, GPUs, disks, sensors and processes every 2 seconds, keeps years of history and reads the logs of crashes, failed services and reboots." />
+    <link rel="canonical" href="https://sysnyan.asmechanics.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="author" content="Mahfuz Shaikh" />
+    <meta name="application-name" content="sysnyan" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#14151b" />
+    <script>
+      (function () {
+        var mode = 'system'
+        try {
+          mode = localStorage.getItem('theme') || 'system'
+        } catch (e) {}
+        var light = mode === 'light' || (mode !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches)
+        var theme = light ? 'light' : 'dark'
+        var root = document.documentElement
+        root.classList.add('js')
+        root.dataset.theme = theme
+        root.style.colorScheme = theme
+        document.querySelector('meta[name="color-scheme"]').content = theme
+        document.querySelector('meta[name="theme-color"]').content = light ? '#f6f7fa' : '#14151b'
+      })()
+    </script>
+    <link rel="icon" type="image/svg+xml" href="../../assets/logo.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="sysnyan" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://sysnyan.asmechanics.com/" />
+    <meta property="og:title" content="sysnyan — a system monitor for Linux" />
+    <meta property="og:description" content="Live, recorded and crash-proof. A small collector daemon and a native app for CPU, memory, GPUs, disks, network, sensors, processes and system logs on Linux." />
+    <meta property="og:image" content="https://sysnyan.asmechanics.com/og.jpg" />
+    <meta property="og:image:secure_url" content="https://sysnyan.asmechanics.com/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The sysnyan logo and tagline beside the app's GPU screen, with utilisation, power, VRAM and temperature charts." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="sysnyan — a system monitor for Linux" />
+    <meta name="twitter:description" content="Live, recorded and crash-proof. A small collector daemon and a native app that keep a history and a crash log, and read the system logs, on Linux." />
+    <meta name="twitter:image" content="https://sysnyan.asmechanics.com/og.jpg" />
+    <meta name="twitter:image:alt" content="The sysnyan logo and tagline beside the app's GPU screen, with utilisation, power, VRAM and temperature charts." />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://sysnyan.asmechanics.com/#website",
+            "url": "https://sysnyan.asmechanics.com/",
+            "name": "sysnyan",
+            "description": "A system monitor for Linux: live, recorded and crash-proof.",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://sysnyan.asmechanics.com/#software",
+            "name": "sysnyan",
+            "description": "A Linux system monitor. A small collector daemon records CPU, memory, GPUs, disks, network, sensors and processes every 2 seconds, keeps history in a local database and writes a crash log that survives a hard freeze; a native app shows it live and as history, beside the system logs: crashes, failed services and unexpected reboots.",
+            "url": "https://sysnyan.asmechanics.com/",
+            "image": "https://sysnyan.asmechanics.com/og.jpg",
+            "screenshot": "https://sysnyan.asmechanics.com/shots/gpu.webp",
+            "operatingSystem": "Linux",
+            "applicationCategory": "UtilitiesApplication",
+            "softwareVersion": "%SYSNYAN_VERSION%",
+            "downloadUrl": "https://github.com/mah3uz/sysman/releases/latest",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "author": {
+              "@type": "Person",
+              "name": "Mahfuz Shaikh",
+              "url": "https://github.com/mah3uz"
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"><!--app-html--></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

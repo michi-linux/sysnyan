@@ -1,0 +1,132 @@
+mod collector;
+mod collectors;
+mod config;
+mod daemon;
+mod db;
+mod deltas;
+mod events;
+mod helper;
+mod jsonl;
+mod listeners;
+mod pool;
+mod socket;
+mod sys;
+#[cfg(test)]
+mod testutil;
+
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+
+use anyhow::{Result, bail};
+
+use crate::collector::{MODULES, loggable};
+use crate::config::Config;
+use crate::daemon::{Daemon, local_date, unix_now};
+use crate::jsonl::Jsonl;
+use crate::sys::Sys;
+
+const USAGE: &str = "usage: sysnyand [--config PATH] [--once]
+
+  --config PATH  config file (default: $XDG_CONFIG_HOME/sysnyan/config.toml)
+  --once         print one meta and one sample record, write nothing";
+
+fn main() {
+    sysnyan_config::migrate_legacy();
+    if let Err(e) = run() {
+        eprintln!("sysnyand: {e:#}");
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<()> {
+    let mut config_path = config::config_path();
+    let mut once = false;
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--config" => match args.next() {
+                Some(p) => config_path = PathBuf::from(p),
+                None => bail!("--config needs a path\n\n{USAGE}"),
+            },
+            "--once" => once = true,
+            "-h" | "--help" => {
+                println!("{USAGE}");
+                return Ok(());
+            }
+            _ => bail!("unknown argument {arg:?}\n\n{USAGE}"),
+        }
+    }
+
+    let config = Config::load(&config_path)?;
+    let (fsync, retention) = (config.general.fsync, config.retention.clone());
+    let mut daemon = Daemon::new(config, Sys::host(), MODULES)?;
+    let base = daemon.base();
+
+    // the first reading only primes the rate counters
+    daemon.sample_record(None);
+
+    if once {
+        thread::sleep(Duration::from_secs(base));
+        let sample = daemon.sample_record(None).unwrap_or_default();
+        let text = format!(
+            "{}\n{}\n",
+            serde_json::to_string_pretty(&daemon.meta_record())?,
+            serde_json::to_string_pretty(&sample)?
+        );
+        // `sysnyand --once | head` closes the pipe early; that is not an error
+        return match std::io::stdout().write_all(text.as_bytes()) {
+            Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
+            r => Ok(r?),
+        };
+    }
+
+    let data = config::data_dir();
+    let mut log = Jsonl::new(data.join("log"), fsync, retention.log_days)?;
+    let snapshots = MODULES
+        .iter()
+        .filter(|s| s.snapshot)
+        .map(|s| s.name.to_string())
+        .collect();
+    let events_days = retention.events_days;
+    let db = db::Db::open(&data.join("history.db"), retention, snapshots)?;
+    let events_state = events::State::from_rows(&db.events_state()?);
+    let mut history = db::Writer::spawn(db);
+    let hub = Arc::new(socket::Hub::default());
+    match config::socket_path() {
+        // two daemons would interleave writes to the same log and database
+        Some(path) if socket::in_use(&path) => bail!("{} is in use; is another sysnyand running?", path.display()),
+        Some(path) => {
+            if let Err(e) = socket::serve(&path, hub.clone(), Sys::host()) {
+                eprintln!("socket: {e:#}; running without it");
+            }
+        }
+        None => eprintln!("XDG_RUNTIME_DIR is not set; running without the socket"),
+    }
+    events::spawn(history.sender(), events_state, events_days);
+    // every module on the first tick, so slow ones are not missing for up to a minute after a start
+    let mut first = true;
+    loop {
+        let now = unix_now();
+        thread::sleep(Duration::from_secs_f64(base as f64 - now % base as f64));
+        let now = unix_now();
+        let today = local_date(now);
+        if log.day() != Some(today) {
+            log.open(today)?;
+            let meta = daemon.meta_record();
+            log.write(&meta)?;
+            hub.publish(&meta);
+            history.send(meta);
+        }
+        let tick = (now / base as f64).round() as u64;
+        let due = if first { None } else { Some(tick) };
+        first = false;
+        if let Some(record) = daemon.sample_record(due) {
+            log.write(&loggable(&record, MODULES))?;
+            hub.publish(&record);
+            history.send(record);
+        }
+    }
+}

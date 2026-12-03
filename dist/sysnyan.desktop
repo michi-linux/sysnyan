@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=sysnyan
+GenericName=System Monitor
+Comment=Live and recorded CPU, memory, GPU, disk, network and sensor metrics
+Exec=sysnyan
+Icon=sysnyan
+Terminal=false
+StartupNotify=true
+StartupWMClass=sysnyan
+Categories=System;Monitor;
+Keywords=cpu;gpu;memory;ram;disk;network;temperature;sensors;process;task manager;performance;

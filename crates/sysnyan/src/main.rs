@@ -1,0 +1,82 @@
+use gpui::{
+    App, AppContext, Bounds, Entity, TitlebarOptions, WindowBounds, WindowDecorations, WindowOptions, px, size,
+};
+use gpui_component::Root;
+
+use sysnyan::ui;
+use sysnyan::ui::shell::Shell;
+
+fn main() {
+    sysnyan_config::migrate_legacy();
+    gpui_platform::application()
+        .with_assets(ui::Assets)
+        .run(|cx: &mut App| {
+            gpui_component::init(cx);
+            ui::theme::init(cx);
+
+            let shell = cx.new(Shell::new);
+            #[cfg(debug_assertions)]
+            if std::env::var_os("SYSNYAN_DEV_OPEN_AFTER_DATA").is_some() {
+                open_when_ready(shell, cx);
+                return;
+            }
+            open(shell, cx);
+            #[cfg(debug_assertions)]
+            if std::env::var_os("SYSNYAN_DEV_SETTINGS").is_some() {
+                sysnyan::ui::settings::open(cx);
+            }
+        });
+}
+
+/// Development aid: a locked Hyprland session draws only a window's first frame, so open once that frame has data.
+#[cfg(debug_assertions)]
+fn open_when_ready(shell: Entity<Shell>, cx: &mut App) {
+    cx.spawn(async move |cx| {
+        let started = std::time::Instant::now();
+        while !cx.update(|cx| shell.read(cx).ready(cx)) {
+            if started.elapsed() > std::time::Duration::from_secs(20) {
+                eprintln!("SYSNYAN_DEV_OPEN_AFTER_DATA: not ready after 20 s (no daemon, or SYSNYAN_DEV_SELECT matches nothing); opening anyway");
+                break;
+            }
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(100))
+                .await;
+        }
+        cx.update(|cx| open(shell, cx));
+    })
+    .detach();
+}
+
+fn open(shell: Entity<Shell>, cx: &mut App) {
+    let options = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
+            None,
+            size(px(1280.), px(720.)),
+            cx,
+        ))),
+        window_min_size: Some(size(px(860.), px(520.))),
+        titlebar: Some(TitlebarOptions {
+            title: Some("sysnyan".into()),
+            appears_transparent: true,
+            traffic_light_position: None,
+        }),
+        app_id: Some(app_id()),
+        window_decorations: Some(WindowDecorations::Client),
+        ..Default::default()
+    };
+    cx.open_window(options, |window, cx| {
+        window.set_window_title("sysnyan");
+        cx.new(|cx| Root::new(shell, window, cx))
+    })
+    .expect("open window");
+    cx.activate(true);
+}
+
+/// Debug builds can take another app id so a compositor rule can route test windows off-screen.
+fn app_id() -> String {
+    #[cfg(debug_assertions)]
+    if let Ok(id) = std::env::var("SYSNYAN_DEV_APP_ID") {
+        return id;
+    }
+    "sysnyan".to_string()
+}

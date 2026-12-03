@@ -1,0 +1,11 @@
+[Unit]
+Description=sysnyan metrics collector
+
+[Service]
+ExecStart=%h/.cargo/bin/sysnyand
+Restart=on-failure
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=default.target

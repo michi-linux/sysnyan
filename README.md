@@ -1,0 +1,309 @@
+<p align="center"><img src="assets/banner.svg" alt="sysnyan: a system monitor for Linux, live, recorded and crash-proof" width="100%"></p>
+
+# sysnyan
+
+A system monitor for Linux desktops: a small collector daemon that records what
+your machine is doing, and a native app that shows it live and as history.
+
+- **`sysnyand`** runs as a user service. Every 2 seconds it samples CPU, memory,
+  pressure, sensors, GPUs, disks, network, processes and more. It keeps a crash
+  log on disk (every line forced to disk, so the last readings before a freeze
+  or power cut survive), stores history in SQLite, and serves live data over a
+  Unix socket.
+- **`sysnyan`** is a GPUI desktop app that reads that data.
+
+No root is needed for either. The app has eleven tabs: Dashboard, Processes,
+GPU, Energy, Network, Disk (with a Disk Map), Hardware, Explorer, Insights, Logs
+and Groups.
+
+## Hardware support
+
+| | Supported | Verified on hardware |
+| --- | --- | --- |
+| CPU | x86: AMD (k10temp, zenpower) and Intel (coretemp, hybrid P/E cores) | AMD Ryzen 9 7950X3D |
+| NVIDIA GPU | NVML, falling back to `nvidia-smi` if NVML hangs | RTX 4090 |
+| AMD GPU | amdgpu sysfs and hwmon, per-process use from DRM fdinfo | Raphael iGPU |
+| Intel GPU | i915 and xe sysfs, hwmon, fdinfo | fixtures only |
+| Other | any hwmon sensor, NVMe, btrfs, batteries and peripherals | |
+
+Backends without hardware here are tested against fixtures built from the
+kernel documentation and are marked unverified.
+
+## Install
+
+### Arch Linux
+
+From the AUR, either `sysnyan` (builds the release from source) or `sysnyan-bin`
+(prebuilt):
+
+```bash
+yay -S sysnyan         # or sysnyan-bin
+systemctl --user enable --now sysnyand
+```
+
+From a checkout, `just install` builds the package from the committed state,
+installs it and starts the collector. The package installs the three binaries,
+the systemd user unit, the helper's system unit (not enabled), a desktop entry
+and hicolor icons. `sudo pacman -Rns sysnyan` (or `sysnyan-bin`) removes it.
+
+### Debian and Ubuntu
+
+Download `sysnyan_<version>-1_amd64.deb` from the
+[latest release](https://github.com/mah3uz/sysman/releases/latest) (Ubuntu 22.04
+or newer, Debian 12 or newer) and install it with its dependencies:
+
+```bash
+sudo apt install ./sysnyan_<version>-1_amd64.deb
+systemctl --user enable --now sysnyand
+```
+
+`sudo apt remove sysnyan` removes it and stops the helper.
+
+### Other distributions
+
+`install.sh` installs the prebuilt x86_64 release under `/usr/local` with sudo,
+checks its checksum, enables `sysnyand` for your user and warns about missing
+shared libraries. It refuses to run over a pacman or dpkg install.
+
+```bash
+curl -fsSL https://sysnyan.asmechanics.com/install.sh | sh
+```
+
+Use `sh -s -- --version X.Y.Z` for another release, or run the script inside an
+extracted `sysnyan-<version>-x86_64.tar.gz`. It records what it installed in
+`/usr/local/share/sysnyan/install-manifest`; to remove exactly those files and
+stop the services, run the script again with `--uninstall`. It keeps
+`~/.local/share/sysnyan` (history and crash log) unless you add `--purge`:
+
+```bash
+curl -fsSL https://sysnyan.asmechanics.com/install.sh | sh -s -- --uninstall
+```
+
+### The helper
+
+None of the packages enables the privileged helper (see [Live data](#live-data)).
+Its socket is open to one group, which is `wheel` on Arch and on distributions
+with a `wheel` group (`install.sh` prefers it) and `sudo` on Debian and Ubuntu.
+Enable it with:
+
+```bash
+sudo systemctl enable --now sysnyan-helper
+```
+
+Add yourself to that group if you are not in it, and log in again.
+
+### From source
+
+Requires Linux, a recent stable Rust (edition 2024) and, for the app, a Wayland
+or X11 session with Vulkan.
+
+```bash
+git clone <this repository> sysnyan && cd sysnyan
+
+# collector, as a systemd user service
+cargo install --path crates/sysnyand
+cp dist/sysnyand.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now sysnyand
+
+# app
+cargo build --release -p sysnyan
+./target/release/sysnyan
+```
+
+Check the collector:
+
+```bash
+systemctl --user status sysnyand
+journalctl --user -u sysnyand -e      # startup and collector errors
+sysnyand --once                       # print one meta and one sample, write nothing
+```
+
+## Where things live
+
+| What | Path |
+| --- | --- |
+| Config | `~/.config/sysnyan/config.toml` (optional; defaults apply without it) |
+| History | `~/.local/share/sysnyan/history.db` |
+| Crash log | `~/.local/share/sysnyan/log/YYYY-MM-DD.jsonl` |
+| Socket | `$XDG_RUNTIME_DIR/sysnyan.sock` |
+| Service | `~/.config/systemd/user/sysnyand.service` |
+
+`XDG_CONFIG_HOME` and `XDG_DATA_HOME` are honoured.
+
+## Configuration
+
+Every setting has a default, so the file is optional. Unknown sections, modules
+or keys stop the daemon at startup with a message naming them, so a typo cannot
+silently switch something off. Apply changes with
+`systemctl --user restart sysnyand`.
+
+```toml
+[general]
+interval = 2            # base tick in whole seconds; no module runs more often
+fsync = true            # force each crash-log line to disk
+
+[retention]
+log_days = 2            # crash log: today and yesterday
+raw_hours = 48          # full-resolution history
+rollup_1m_days = 90     # 1-minute min/avg/max
+rollup_15m_days = 730   # 15-minute min/avg/max
+proc_rollup_days = 7    # per-process 1-minute history
+
+[modules.processes]     # every module also accepts `enabled` and `interval`
+top_n = 20
+```
+
+### Modules
+
+| Module | Interval | Collects | Options (default) |
+| --- | --- | --- | --- |
+| `system` | 2 s | load, uptime, tasks, context switches, interrupts, forks, open files | |
+| `cpu` | 2 s | total and per-state use, per-core use and frequency, package and CCD/core temperatures, RAPL power where readable, topology | `per_core` (true), `frequency` (true) |
+| `memory` | 2 s | RAM and swap breakdown, paging, OOM kills, zram, ZFS ARC | |
+| `pressure` | 2 s | PSI stall time for CPU, memory, I/O, IRQ | |
+| `hwmon` | 2 s | every board sensor: temperatures, fans, voltages, power | `chip_intervals` (`{ nct67 = 10 }`), `sensors` (none) |
+| `gpu` | 2 s | per-device utilisation, memory, temperature, power, clocks, fan, throttling; per-process use | `processes` (true) |
+| `disk` | 2 s | per-drive throughput, IOPS, latency, busy time, queue depth | `partitions` (false), `exclude` (`["loop"]`) |
+| `net` | 2 s | per-interface rates, errors, drops, Wi-Fi signal; TCP and sockets | `exclude` (`["lo", "veth"]`) |
+| `processes` | 10 s | every process (stored as history) and top lists by CPU, memory, I/O | `top_n` (10), `io` (true), `groups` (true), `cmdline_max` (200) |
+| `cgroups` | 10 s | top apps, services and containers by CPU and memory | `top_n` (10) |
+| `fs` | 30 s | space and inodes per filesystem (bind mounts and subvolumes counted once) | `exclude_fstypes` (`["squashfs", "iso9660"]`) |
+| `netinfo` | 60 s | addresses, link state, default routes, DNS | `exclude` (`["lo", "veth"]`) |
+| `storage` | 60 s | drive inventory and state, btrfs device errors and missing devices | `exclude` (`["loop", "zram"]`) |
+| `power` | 60 s | batteries, AC, peripheral batteries | |
+
+`exclude` lists are name prefixes. `chip_intervals` maps hwmon chip-name
+prefixes to seconds: some Super I/O chips (nct67xx) cost several percent of a
+core when read every 2 s, so they are read every 10 s by default.
+
+`sensors` labels and scales single sensors, by chip key (as in the crash log)
+and the sensor's file stem in `/sys/class/hwmon`:
+
+```toml
+[modules.hwmon.sensors."nct6799/nct6775.656"]
+fan7 = { label = "Pump" }
+in1 = { label = "+12V", multiply = 12.0 }   # value = reading × multiply + offset
+```
+
+Super I/O chips report voltage rails as the voltage at the chip's pin, after
+the board's resistor divider, so a 12 V rail reads about 1 V. `multiply` (and
+`offset`, default 0) turn the reading back into the rail's voltage, in the crash
+log, in history and for limits. The divider is a property of the board, not the
+chip: take it from a libsensors config for your board, where `compute in1
+@*(1+120/10), @/(1+120/10)` is `multiply = 13`, or from a multimeter. History
+recorded before a sensor is scaled stays raw, and the meta record lists scaled
+sensors under `modules.hwmon.info.scaled`. A label only names the sensor: the
+crash log and history keep the sensor's own key (`fan7`), so a label can change
+without splitting its history. Labels are listed under
+`modules.hwmon.info.labels` and the app shows them. A setting that matches no
+sensor is reported at startup in `journalctl --user -u sysnyand`.
+
+Measured cost with defaults: about 2% of one core.
+
+## After a crash or power cut
+
+The crash log is plain JSON Lines, one record per tick, written before the next
+tick starts. Open the file for that day and read the last lines before the gap:
+
+```bash
+f=~/.local/share/sysnyan/log/$(date +%F).jsonl
+tail -1 "$f" | jq .                                          # latest sample
+jq -c 'select(.type=="sample") | [.time, .cpu.temp_c, .gpu.devices[]?.temp_c]' "$f"
+jq -c 'select(.errors) | [.time, .errors]' "$f"              # collector failures
+```
+
+- Temperatures climbing, or fan/pump RPM falling: cooling.
+- Everything flat and normal to the last line: power supply or cabling.
+- A burst of `gpu` errors or timeouts first: the GPU or its driver hung.
+
+Every start writes a `meta` record with `modules.system.info.boot_id`; a new
+boot id after a gap marks a reboot.
+
+## Live data
+
+The socket speaks line-delimited JSON, one request and one response per line:
+
+```bash
+echo '{"cmd":"latest"}' | socat - UNIX-CONNECT:$XDG_RUNTIME_DIR/sysnyan.sock | jq .cpu
+```
+
+| Request | Response |
+| --- | --- |
+| `{"cmd":"meta"}` | static information: hardware, topology, units, limits |
+| `{"cmd":"latest"}` | the newest value of every module |
+| `{"cmd":"subscribe"}` | meta, then every record as it is produced |
+| `{"cmd":"processes"}` | the full process table now |
+| `{"cmd":"listeners"}` | every listening TCP and bound UDP socket now, with the processes holding it where known |
+
+History is read directly from `history.db` (SQLite, WAL mode; open it
+read-only). The record format and table layout are in [DESIGN.md](DESIGN.md)
+and `crates/schema`.
+
+## Limits
+
+Without root, these are not collected: SMART health and wear, CPU package power
+on most systems (RAPL is root-only), disk I/O and open files of other users'
+processes, per-process network traffic, and which of another user's processes
+holds a listening port. The app shows them as "not permitted" rather than as
+zero.
+
+The optional privileged helper, `sysnyan-helper`, reads exactly these and
+nothing else. It is installed as a system service but not enabled; turn it on
+in the app's Settings, or:
+
+```bash
+sudo systemctl enable --now sysnyan-helper
+```
+
+It runs as root, limited by systemd to the capabilities it needs, with a
+read-only system and no network. It answers only on
+`/run/sysnyan-helper/helper.sock`, which members of the helper group (`wheel` or `sudo`, see Install) can open, and
+`sysnyand` picks it up on its next tick. SATA drive health needs
+`smartmontools`; NVMe health, CPU power, other users' I/O and per-process
+network traffic need nothing more. Each source works on its own, and
+`{"cmd":"status"}` says which ones do on this machine:
+
+```bash
+echo '{"cmd":"status"}' | socat - UNIX-CONNECT:/run/sysnyan-helper/helper.sock | jq .
+```
+
+## Development
+
+```
+crates/schema    record types, DB schema and series naming shared by daemon and app
+crates/sysnyand   the collector daemon
+crates/sysnyan-helper  the optional privileged helper (builds an eBPF program; needs clang)
+crates/sysnyan    the GPUI app
+dist/            systemd units, desktop entry, file layout, Arch PKGBUILDs, .deb scripts, install.sh, release CI
+docs/            app design
+```
+
+```bash
+just check                 # format check, clippy, tests, single-gpui guard
+just run                   # the app from this checkout
+just once                  # one collector sample, nothing written
+just                       # every recipe
+```
+
+Collectors read `/proc` and `/sys` through a root that tests point at fixture
+trees, so most behaviour is tested without the hardware.
+
+Debug builds of the app read a few environment variables for screenshots and
+checks; release builds ignore them:
+
+| Variable | Effect |
+| --- | --- |
+| `SYSNYAN_DEV_TAB=<Tab>` | open on that tab |
+| `SYSNYAN_DEV_OPEN_AFTER_DATA=1` | open the window only once its data has loaded |
+| `SYSNYAN_DEV_SELECT=<comm>` | select that process in Processes |
+| `SYSNYAN_DEV_HIERARCHY=1` | start Processes in hierarchy mode |
+| `SYSNYAN_DEV_EXPAND=<iface>` | expand that adapter in Network |
+| `SYSNYAN_DEV_APP_ID=<id>` | use another Wayland app id |
+
+Design: [DESIGN.md](DESIGN.md) (collector) and
+[docs/APP-DESIGN.md](docs/APP-DESIGN.md) (app).
+
+## License
+
+MIT, as declared in `Cargo.toml`.

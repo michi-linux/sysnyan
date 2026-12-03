@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+remove | deconfigure)
+    if [ -d /run/systemd/system ]; then
+        systemctl disable --now sysnyan-helper.service || true
+    fi
+    echo 'sysnyan: if the collector is enabled for your user, stop it with:'
+    echo '    systemctl --user disable --now sysnyand'
+    ;;
+esac
