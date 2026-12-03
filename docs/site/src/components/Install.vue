@@ -24,14 +24,14 @@ systemctl --user enable --now sysnyand`,
   {
     id: 'other',
     label: 'Other distros',
-    intro: 'The install script downloads the prebuilt x86-64 release from GitHub, verifies its checksums, installs it under /usr/local with sudo and starts the collector for you. Pass --version X.Y.Z for another release, or --uninstall to remove exactly what it installed.',
-    code: `curl -fsSL https://sysnyan.asmechanics.com/install.sh | sh`,
+    intro: 'There are no prebuilt releases yet. Build from source, as in the next tab.',
+    code: `git clone https://github.com/michi-linux/sysnyan && cd sysnyan`,
   },
   {
     id: 'source',
     label: 'From source',
     intro: 'Needs a recent stable Rust (edition 2024) and, for the app, a Wayland or X11 session with Vulkan.',
-    code: `git clone https://github.com/mah3uz/sysman && cd sysnyan
+    code: `git clone https://github.com/michi-linux/sysnyan && cd sysnyan
 cargo install --path crates/sysnyand
 cp dist/sysnyand.service ~/.config/systemd/user/
 systemctl --user daemon-reload

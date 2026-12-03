@@ -61,23 +61,8 @@ systemctl --user enable --now sysnyand
 
 ### Other distributions
 
-`install.sh` installs the prebuilt x86_64 release under `/usr/local` with sudo,
-checks its checksum, enables `sysnyand` for your user and warns about missing
-shared libraries. It refuses to run over a pacman or dpkg install.
-
-```bash
-curl -fsSL https://sysnyan.asmechanics.com/install.sh | sh
-```
-
-Use `sh -s -- --version X.Y.Z` for another release, or run the script inside an
-extracted `sysnyan-<version>-x86_64.tar.gz`. It records what it installed in
-`/usr/local/share/sysnyan/install-manifest`; to remove exactly those files and
-stop the services, run the script again with `--uninstall`. It keeps
-`~/.local/share/sysnyan` (history and crash log) unless you add `--purge`:
-
-```bash
-curl -fsSL https://sysnyan.asmechanics.com/install.sh | sh -s -- --uninstall
-```
+Sysnyan has no published releases yet, so build it from source (see [Development](#development)). `dist/install.sh`
+installs a prebuilt release, so it will work once releases exist; until then it has nothing to download.
 
 ### The helper
 

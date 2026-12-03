@@ -1,6 +1,5 @@
 #!/bin/sh
 # Installs or removes sysnyan under /usr/local on distributions without a sysnyan package.
-#   curl -fsSL https://sysnyan.asmechanics.com/install.sh | sh
 #   ./install.sh [--version X.Y.Z]        from an extracted release tarball, or downloading it
 #   ./install.sh --uninstall [--purge]
 set -eu
