@@ -14,6 +14,8 @@ sed -e "s|^ExecStart=.*|ExecStart=$prefix/bin/sysnyan-helper --group $group|" -e
   "$root/dist/sysnyan-helper.service" | install -Dm644 /dev/stdin "$d/lib/systemd/system/sysnyan-helper.service"
 install -Dm644 "$root/dist/sysnyan.desktop" -t "$d/share/applications/"
 install -Dm644 "$root/assets/logo.svg" "$d/share/icons/hicolor/scalable/apps/sysnyan.svg"
+# single-colour icon for notifications and trays; the shell recolours it to the theme
+install -Dm644 "$root/assets/logo-symbolic-black.svg" "$d/share/icons/hicolor/symbolic/apps/sysnyan-symbolic.svg"
 for size in 16 22 24 32 48 64 128 256 512; do
   install -dm755 "$d/share/icons/hicolor/${size}x${size}/apps"
   rsvg-convert -w "$size" -h "$size" "$root/assets/logo.svg" \
