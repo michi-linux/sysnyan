@@ -10,6 +10,7 @@ use gpui_component::ThemeMode;
 use serde::{Deserialize, Serialize};
 
 use crate::data::prefs::prefs;
+use crate::ui::palette::{self, Palette};
 
 /// How large and heavy text is drawn; the whole layout scales with it so its proportions hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -336,6 +337,8 @@ pub fn theme(cx: &App) -> &Theme {
 #[derive(Default)]
 struct Look {
     appearance: Appearance,
+    /// A named theme overrides the light and dark palettes while it is set.
+    palette: Option<&'static Palette>,
     desktop: Option<ThemeMode>,
     /// What the window last reported.
     window: Option<ThemeMode>,
@@ -347,6 +350,7 @@ impl Global for Look {}
 pub fn init(cx: &mut App) {
     cx.set_global(Look {
         desktop: portal_preference(),
+        palette: saved_palette(),
         ..Look::default()
     });
     install(Appearance::load(), TextSize::load(), cx);
@@ -356,8 +360,13 @@ pub fn init(cx: &mut App) {
 pub fn install(appearance: Appearance, size: TextSize, cx: &mut App) {
     let look = cx.default_global::<Look>();
     look.appearance = appearance;
-    let mode = appearance.resolve(look.desktop);
-    let theme = Theme::at(mode, size);
+    let (mode, theme) = match look.palette {
+        Some(p) => (p.mode(), p.build(size)),
+        None => {
+            let mode = appearance.resolve(look.desktop);
+            (mode, Theme::at(mode, size))
+        }
+    };
     gpui_component::Theme::change(mode, None, cx);
     let component = gpui_component::Theme::global_mut(cx);
     // gpui-component applies its root rem size to each window every frame
@@ -389,6 +398,35 @@ pub fn appearance(cx: &App) -> Appearance {
     cx.try_global::<Look>().map(|l| l.appearance).unwrap_or_default()
 }
 
+const THEME_KEY: &str = "display.theme";
+
+fn saved_palette() -> Option<&'static Palette> {
+    let name: String = prefs().lock().ok().and_then(|p| p.get(THEME_KEY))?;
+    palette::find(&name)
+}
+
+/// The name of the selected named theme; `None` is the default, light or dark per the appearance.
+pub fn theme_name(cx: &App) -> Option<String> {
+    cx.try_global::<Look>()?.palette.map(|p| p.name.clone())
+}
+
+/// Applies a named theme (or the default, for `None`) to every open window, and remembers it.
+pub fn set_theme(name: Option<String>, cx: &mut App) {
+    if let Ok(mut p) = prefs().lock() {
+        p.set(THEME_KEY, &name.clone().unwrap_or_default());
+    }
+    cx.default_global::<Look>().palette = name.as_deref().and_then(palette::find);
+    install(appearance(cx), theme(cx).text_size, cx);
+}
+
+/// Takes up a theme edited by hand in `ui.toml`.
+pub fn sync_theme(cx: &mut App) {
+    if saved_palette().map(|p| &p.name) != cx.default_global::<Look>().palette.map(|p| &p.name) {
+        cx.default_global::<Look>().palette = saved_palette();
+        install(appearance(cx), theme(cx).text_size, cx);
+    }
+}
+
 /// Applies an appearance to every open window, and remembers it.
 pub fn set_appearance(appearance: Appearance, cx: &mut App) {
     appearance.save();
@@ -408,7 +446,7 @@ pub fn window_appearance(appearance: WindowAppearance, cx: &mut App) {
         return;
     }
     let setting = look.appearance;
-    if setting.resolve(look.desktop) != theme(cx).mode {
+    if look.palette.is_none() && setting.resolve(look.desktop) != theme(cx).mode {
         install(setting, theme(cx).text_size, cx);
     }
 }

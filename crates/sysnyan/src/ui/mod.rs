@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use gpui::{AssetSource, Result, SharedString};
 
+pub mod palette;
 pub mod settings;
 pub mod shell;
 pub mod theme;

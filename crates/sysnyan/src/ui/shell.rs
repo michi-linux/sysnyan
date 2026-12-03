@@ -464,6 +464,7 @@ impl Shell {
         self.update_pause(cx);
         self.drag = TitlebarDrag::load();
         TempUnit::reload();
+        theme::sync_theme(cx);
         let (appearance, size) = (Appearance::load(), TextSize::load());
         if (appearance, size) != (theme::appearance(cx), theme(cx).text_size) {
             theme::install(appearance, size, cx);
