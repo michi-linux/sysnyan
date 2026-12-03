@@ -19,7 +19,7 @@ use crate::data::prefs::prefs;
 use crate::data::systemd::{self, COLLECTOR, HELPER, Runner, Service, Unit};
 use crate::ui::shell::{PauseAfter, Refresh, Shell, TitlebarDrag};
 use crate::ui::palette;
-use crate::ui::theme::{self, Appearance, TextSize, rem_px, theme};
+use crate::ui::theme::{self, TextSize, rem_px, theme};
 use crate::ui::widgets::hairline;
 use crate::ui::widgets::segmented::segmented_full;
 
@@ -376,7 +376,7 @@ impl Settings {
             })
             .child(
                 Switch::new(label)
-                    .color(t.blue)
+                    .color(t.accent)
                     .checked(toggle.checked())
                     .disabled(!toggle.usable())
                     .on_click(cx.listener(move |this, on: &bool, _, cx| this.set(service, *on, cx))),
@@ -426,20 +426,11 @@ impl Settings {
                 menu
             });
         let t = theme(cx);
-        let appearance = segmented_full(
-            "appearance",
-            Appearance::ALL.map(|a| (a, a.label())),
-            &theme::appearance(cx),
-            |appearance, _, cx| theme::set_appearance(appearance, cx),
-            cx,
-        );
-        let theme_name = theme::theme_name(cx);
         let themes = segmented_full(
             "theme",
-            std::iter::once((None, "Default".to_string()))
-                .chain(palette::all().iter().map(|p| (Some(p.name.clone()), p.name.clone()))),
-            &theme_name,
-            |name, _, cx| theme::set_theme(name, cx),
+            palette::all().iter().map(|p| (p.name.clone(), p.name.clone())),
+            &theme::theme_name(cx),
+            |name, _, cx| theme::set_theme(&name, cx),
             cx,
         );
         let text_size = segmented_full(
@@ -516,7 +507,6 @@ impl Settings {
             group(
                 vec![
                     row("Theme", div().w(rem_px(300.)).child(themes), cx),
-                    row("Appearance", div().w(rem_px(210.)).child(appearance), cx),
                     row("Text size", div().w(rem_px(210.)).child(text_size), cx),
                     row("Temperature", div().w(rem_px(110.)).child(unit), cx),
                 ],

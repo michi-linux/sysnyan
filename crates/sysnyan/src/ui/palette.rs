@@ -78,6 +78,8 @@ impl Palette {
                 "orange" => &mut t.orange,
                 "red" => &mut t.red,
                 "blue" => &mut t.blue,
+                "accent" => &mut t.accent,
+                "on_accent" => &mut t.on_accent,
                 "teal" => &mut t.teal,
                 "purple" => &mut t.purple,
                 "pink" => &mut t.pink,
@@ -121,6 +123,13 @@ pub fn all() -> &'static [Palette] {
     })
 }
 
+/// The theme Sysnyan starts with.
+pub const DEFAULT: &str = "Michi Carbonfox";
+
+pub fn default() -> &'static Palette {
+    find(DEFAULT).unwrap_or(&all()[0])
+}
+
 pub fn find(name: &str) -> Option<&'static Palette> {
     all().iter().find(|p| p.name == name)
 }
@@ -145,6 +154,23 @@ mod tests {
         assert_eq!(t.mode, ThemeMode::Dark);
         assert_eq!(t.window, Hsla::from(rgba(0x161616FF)));
         assert_eq!(t.orange, Hsla::from(rgba(0xFF9F43FF)));
+    }
+
+    #[test]
+    fn the_accent_follows_the_theme_and_defaults_to_blue() {
+        let t = find("Michi Carbonfox").unwrap().build(TextSize::Regular);
+        assert_eq!(t.accent, Hsla::from(rgba(0xFF9F43FF)), "Michi Carbonfox accents in orange");
+        assert_eq!(t.on_accent, Hsla::from(rgba(0x161616FF)));
+        assert_eq!(t.blue, Hsla::from(rgba(0x78A9FFFF)), "blue stays blue for data");
+        for t in [Theme::dark_at(TextSize::Regular), Theme::light_at(TextSize::Regular)] {
+            assert_eq!(t.accent, t.blue, "the built-in modes keep their blue accent");
+        }
+    }
+
+    #[test]
+    fn michi_carbonfox_is_the_default_theme() {
+        assert_eq!(default().name, "Michi Carbonfox");
+        assert!(find("no such theme").is_none(), "an unknown saved name falls back to the default");
     }
 
     #[test]

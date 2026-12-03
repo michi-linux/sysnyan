@@ -61,7 +61,7 @@ fn build<T: Clone + PartialEq + 'static>(
                 // a zero basis makes every segment the same width whatever its label
                 .when(full_width, |d| d.flex_1().flex_basis(px(0.)).min_w_0().justify_center())
                 .rounded(rem_px(4.))
-                .when(selected, |d| d.bg(t.blue).text_color(gpui::white()))
+                .when(selected, |d| d.bg(t.accent).text_color(t.on_accent))
                 .when(!selected, |d| {
                     d.text_color(t.text_secondary).hover(|d| d.text_color(t.text))
                 })

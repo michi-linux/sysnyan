@@ -182,7 +182,7 @@ impl Logs {
                 .pl(rem_px(8. + RAIL + 8.))
                 .py(rem_px(4.))
                 .text_size(t.small_caption)
-                .text_color(t.blue)
+                .text_color(t.accent)
                 .cursor_pointer()
                 .hover(|d| d.underline())
                 .child(if self.boots_all {
@@ -370,7 +370,7 @@ impl Logs {
                     .px(rem_px(4.))
                     .rounded(rem_px(6.))
                     .border_1()
-                    .border_color(t.blue.opacity(0.6))
+                    .border_color(t.accent.opacity(0.6))
                     .bg(t.window)
                     .child(Input::new(input).appearance(false).xsmall())
                     .into_any_element(),

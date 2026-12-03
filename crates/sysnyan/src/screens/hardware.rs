@@ -1025,7 +1025,7 @@ impl Hardware {
                         .items_center()
                         .gap(px(3.))
                         .text_size(t.small_caption)
-                        .text_color(t.blue)
+                        .text_color(t.accent)
                         .hover(|d| d.opacity(0.75))
                         .child(Icon::new(IconName::ChevronRight).xsmall())
                         .child("Details")

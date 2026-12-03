@@ -214,7 +214,7 @@ impl CollectorForm {
     fn toggle(&mut self, label: &'static str, path: Vec<String>, default: bool, cx: &mut Context<Self>) -> AnyElement {
         let on = self.explicit(&path).and_then(Item::as_bool).unwrap_or(default);
         let control = Switch::new(SharedString::from(path.join(".")))
-            .color(theme(cx).blue)
+            .color(theme(cx).accent)
             .checked(on)
             .on_click(cx.listener(move |this, on: &bool, _, cx| this.edit(&path, Some((*on).into()), cx)));
         row(label, control, cx)
@@ -573,7 +573,7 @@ impl CollectorForm {
             };
             bar = bar.child(
                 notice(
-                    t.blue,
+                    t.accent,
                     "Saved. Collection settings apply after the collector restarts.",
                     cx,
                 )

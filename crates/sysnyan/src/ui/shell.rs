@@ -33,7 +33,7 @@ use crate::screens::logs::Logs;
 use crate::screens::network::Network;
 use crate::screens::processes::Processes;
 use crate::ui::settings;
-use crate::ui::theme::{self, Appearance, TextSize, Theme, rem_px, theme};
+use crate::ui::theme::{self, TextSize, Theme, rem_px, theme};
 use crate::ui::widgets::hairline;
 
 const TITLE_BAR_HEIGHT: Rems = rem_px(52.);
@@ -465,9 +465,9 @@ impl Shell {
         self.drag = TitlebarDrag::load();
         TempUnit::reload();
         theme::sync_theme(cx);
-        let (appearance, size) = (Appearance::load(), TextSize::load());
-        if (appearance, size) != (theme::appearance(cx), theme(cx).text_size) {
-            theme::install(appearance, size, cx);
+        let size = TextSize::load();
+        if size != theme(cx).text_size {
+            theme::install(size, cx);
         }
         cx.refresh_windows();
     }
@@ -476,7 +476,6 @@ impl Shell {
         let now = Instant::now();
         self.idle.focus(window.is_window_active(), now);
         self.idle.visible = window.is_visible();
-        theme::window_appearance(window.appearance(), cx);
         self.watching = vec![
             cx.observe_window_activation(window, |shell, window, cx| {
                 shell.idle.focus(window.is_window_active(), Instant::now());
@@ -485,9 +484,6 @@ impl Shell {
             cx.observe_window_visibility(window, |shell, visibility, _, cx| {
                 shell.idle.visible = visibility.is_visible();
                 shell.update_pause(cx);
-            }),
-            cx.observe_window_appearance(window, |_, window, cx| {
-                theme::window_appearance(window.appearance(), cx)
             }),
         ];
         #[cfg(debug_assertions)]

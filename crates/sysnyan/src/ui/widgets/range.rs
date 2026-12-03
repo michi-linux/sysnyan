@@ -105,7 +105,7 @@ pub fn range_picker_of(
                 .flex()
                 .items_center()
                 .rounded(rem_px(4.))
-                .when(selected, |d| d.bg(t.blue).text_color(gpui::white()))
+                .when(selected, |d| d.bg(t.accent).text_color(t.on_accent))
                 .when(!selected, |d| {
                     d.text_color(t.text_secondary).hover(|d| d.text_color(t.text))
                 })

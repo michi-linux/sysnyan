@@ -1,9 +1,8 @@
 use std::process::Command;
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
 
 use gpui::{
-    App, FontFeatures, FontWeight, Global, Hsla, Pixels, Rems, SharedString, Styled, WindowAppearance, px, relative,
+    App, FontFeatures, FontWeight, Global, Hsla, Pixels, Rems, SharedString, Styled, px, relative,
     rems, rgb,
 };
 use gpui_component::ThemeMode;
@@ -63,48 +62,6 @@ impl TextSize {
     }
 }
 
-/// Light, dark, or whichever the desktop prefers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Appearance {
-    #[default]
-    System,
-    Light,
-    Dark,
-}
-
-impl Appearance {
-    pub const ALL: [Appearance; 3] = [Self::System, Self::Light, Self::Dark];
-    const KEY: &str = "display.appearance";
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::System => "System",
-            Self::Light => "Light",
-            Self::Dark => "Dark",
-        }
-    }
-
-    /// The palette to draw with; dark, the app's own look, while the desktop has not said.
-    pub fn resolve(self, desktop: Option<ThemeMode>) -> ThemeMode {
-        match self {
-            Self::Light => ThemeMode::Light,
-            Self::Dark => ThemeMode::Dark,
-            Self::System => desktop.unwrap_or(ThemeMode::Dark),
-        }
-    }
-
-    pub fn load() -> Self {
-        prefs().lock().ok().and_then(|p| p.get(Self::KEY)).unwrap_or_default()
-    }
-
-    fn save(self) {
-        if let Ok(mut p) = prefs().lock() {
-            p.set(Self::KEY, &self);
-        }
-    }
-}
-
 const RAIL_SHARE: f32 = 0.3;
 
 /// A size given in pixels at the regular text size; it follows the text size setting like the theme's tokens.
@@ -144,6 +101,10 @@ pub struct Theme {
     pub orange: Hsla,
     pub red: Hsla,
     pub blue: Hsla,
+    /// The interface's accent: toggles, the selected segment, links. Blue unless a theme says otherwise.
+    pub accent: Hsla,
+    /// Text drawn on the accent.
+    pub on_accent: Hsla,
     pub teal: Hsla,
     pub purple: Hsla,
     pub pink: Hsla,
@@ -259,6 +220,8 @@ impl Theme {
             orange: rgb(0xFF9F0A).into(),
             red: rgb(0xFF453A).into(),
             blue: rgb(0x0A84FF).into(),
+            accent: rgb(0x0A84FF).into(),
+            on_accent: gpui::white(),
             teal: rgb(0x40C8E0).into(),
             purple: rgb(0xBF5AF2).into(),
             pink: rgb(0xFF375F).into(),
@@ -320,6 +283,7 @@ impl Theme {
             orange: rgb(0xE07400).into(),
             red: rgb(0xE0352B).into(),
             blue: rgb(0x0A6CF0).into(),
+            accent: rgb(0x0A6CF0).into(),
             teal: rgb(0x1A9BB5).into(),
             purple: rgb(0xA44CD8).into(),
             pink: rgb(0xE5306A).into(),
@@ -333,40 +297,32 @@ pub fn theme(cx: &App) -> &Theme {
     cx.global::<Theme>()
 }
 
-/// The appearance setting and the desktop's preference, from which the palette is resolved.
-#[derive(Default)]
+/// The selected theme, from which the palette is drawn.
 struct Look {
-    appearance: Appearance,
-    /// A named theme overrides the light and dark palettes while it is set.
-    palette: Option<&'static Palette>,
-    desktop: Option<ThemeMode>,
-    /// What the window last reported.
-    window: Option<ThemeMode>,
+    palette: &'static Palette,
 }
 
 impl Global for Look {}
 
-/// Reads the desktop's preference and installs the saved appearance and text size, before any window opens.
-pub fn init(cx: &mut App) {
-    cx.set_global(Look {
-        desktop: portal_preference(),
-        palette: saved_palette(),
-        ..Look::default()
-    });
-    install(Appearance::load(), TextSize::load(), cx);
+const THEME_KEY: &str = "display.theme";
+
+fn saved_palette() -> &'static Palette {
+    let name: Option<String> = prefs().lock().ok().and_then(|p| p.get(THEME_KEY));
+    name.as_deref().and_then(palette::find).unwrap_or_else(palette::default)
 }
 
-/// Applies a palette and text size here and in gpui-component, and redraws every open window.
-pub fn install(appearance: Appearance, size: TextSize, cx: &mut App) {
-    let look = cx.default_global::<Look>();
-    look.appearance = appearance;
-    let (mode, theme) = match look.palette {
-        Some(p) => (p.mode(), p.build(size)),
-        None => {
-            let mode = appearance.resolve(look.desktop);
-            (mode, Theme::at(mode, size))
-        }
-    };
+/// Installs the saved theme and text size, before any window opens.
+pub fn init(cx: &mut App) {
+    cx.set_global(Look {
+        palette: saved_palette(),
+    });
+    install(TextSize::load(), cx);
+}
+
+/// Applies the selected theme and a text size here and in gpui-component, and redraws every open window.
+pub fn install(size: TextSize, cx: &mut App) {
+    let palette = cx.global::<Look>().palette;
+    let (mode, theme) = (palette.mode(), palette.build(size));
     gpui_component::Theme::change(mode, None, cx);
     let component = gpui_component::Theme::global_mut(cx);
     // gpui-component applies its root rem size to each window every frame
@@ -394,101 +350,33 @@ pub fn install(appearance: Appearance, size: TextSize, cx: &mut App) {
     cx.refresh_windows();
 }
 
-pub fn appearance(cx: &App) -> Appearance {
-    cx.try_global::<Look>().map(|l| l.appearance).unwrap_or_default()
+/// The name of the selected theme.
+pub fn theme_name(cx: &App) -> String {
+    cx.global::<Look>().palette.name.clone()
 }
 
-const THEME_KEY: &str = "display.theme";
-
-fn saved_palette() -> Option<&'static Palette> {
-    let name: String = prefs().lock().ok().and_then(|p| p.get(THEME_KEY))?;
-    palette::find(&name)
-}
-
-/// The name of the selected named theme; `None` is the default, light or dark per the appearance.
-pub fn theme_name(cx: &App) -> Option<String> {
-    cx.try_global::<Look>()?.palette.map(|p| p.name.clone())
-}
-
-/// Applies a named theme (or the default, for `None`) to every open window, and remembers it.
-pub fn set_theme(name: Option<String>, cx: &mut App) {
+/// Applies a theme to every open window, and remembers it. An unknown name keeps the current theme.
+pub fn set_theme(name: &str, cx: &mut App) {
+    let Some(palette) = palette::find(name) else { return };
     if let Ok(mut p) = prefs().lock() {
-        p.set(THEME_KEY, &name.clone().unwrap_or_default());
+        p.set(THEME_KEY, &palette.name);
     }
-    cx.default_global::<Look>().palette = name.as_deref().and_then(palette::find);
-    install(appearance(cx), theme(cx).text_size, cx);
-}
-
-/// Takes up a theme edited by hand in `ui.toml`.
-pub fn sync_theme(cx: &mut App) {
-    if saved_palette().map(|p| &p.name) != cx.default_global::<Look>().palette.map(|p| &p.name) {
-        cx.default_global::<Look>().palette = saved_palette();
-        install(appearance(cx), theme(cx).text_size, cx);
-    }
-}
-
-/// Applies an appearance to every open window, and remembers it.
-pub fn set_appearance(appearance: Appearance, cx: &mut App) {
-    appearance.save();
-    install(appearance, theme(cx).text_size, cx);
+    cx.global_mut::<Look>().palette = palette;
+    install(theme(cx).text_size, cx);
 }
 
 /// Applies a text size to every open window in one re-layout, and remembers it.
 pub fn set_text_size(size: TextSize, cx: &mut App) {
     size.save();
-    install(appearance(cx), size, cx);
+    install(size, cx);
 }
 
-/// Follows the desktop's light or dark switch, as the window reports it, while the appearance is System.
-pub fn window_appearance(appearance: WindowAppearance, cx: &mut App) {
-    let look = cx.default_global::<Look>();
-    if !look.window_reported(appearance.into()) {
-        return;
-    }
-    let setting = look.appearance;
-    if look.palette.is_none() && setting.resolve(look.desktop) != theme(cx).mode {
-        install(setting, theme(cx).text_size, cx);
-    }
-}
-
-impl Look {
-    /// Only a change counts: gpui repeats its own light default on unrelated window events until the portal answers.
-    fn window_reported(&mut self, mode: ThemeMode) -> bool {
-        let before = self.window.replace(mode);
-        let changed = before.is_some_and(|before| before != mode);
-        if changed {
-            self.desktop = Some(mode);
-        }
-        changed
-    }
-}
-
-// gpui hears the desktop's preference only after the first window is drawn, so ask up front to open in the right palette
-fn portal_preference() -> Option<ThemeMode> {
-    let bus = zbus::blocking::connection::Builder::session()
-        .ok()?
-        .method_timeout(Duration::from_millis(500))
-        .build()
-        .ok()?;
-    let reply = bus
-        .call_method(
-            Some("org.freedesktop.portal.Desktop"),
-            "/org/freedesktop/portal/desktop",
-            Some("org.freedesktop.portal.Settings"),
-            "ReadOne",
-            &("org.freedesktop.appearance", "color-scheme"),
-        )
-        .ok()?;
-    let value: zbus::zvariant::OwnedValue = reply.body().deserialize().ok()?;
-    color_scheme(u32::try_from(value).ok()?)
-}
-
-/// The portal's `color-scheme`, read as gpui reads it: no preference (0) is light, as on GNOME's default style.
-fn color_scheme(value: u32) -> Option<ThemeMode> {
-    match value {
-        1 => Some(ThemeMode::Dark),
-        0 | 2 => Some(ThemeMode::Light),
-        _ => None,
+/// Takes up a theme edited by hand in `ui.toml`.
+pub fn sync_theme(cx: &mut App) {
+    let saved = saved_palette();
+    if saved.name != cx.global::<Look>().palette.name {
+        cx.global_mut::<Look>().palette = saved;
+        install(theme(cx).text_size, cx);
     }
 }
 
@@ -554,74 +442,6 @@ mod tests {
             None,
             "an unknown level falls back to regular"
         );
-    }
-
-    #[test]
-    fn system_follows_the_desktop_and_is_dark_when_it_has_not_said() {
-        use ThemeMode::{Dark, Light};
-        assert_eq!(Appearance::default(), Appearance::System);
-        assert_eq!(Appearance::System.resolve(Some(Light)), Light);
-        assert_eq!(Appearance::System.resolve(Some(Dark)), Dark);
-        assert_eq!(
-            Appearance::System.resolve(None),
-            Dark,
-            "no portal answer keeps the app's own look"
-        );
-        for desktop in [None, Some(Light), Some(Dark)] {
-            assert_eq!(
-                Appearance::Light.resolve(desktop),
-                Light,
-                "a choice overrides the desktop"
-            );
-            assert_eq!(Appearance::Dark.resolve(desktop), Dark);
-        }
-    }
-
-    #[test]
-    fn only_a_change_in_the_window_appearance_is_the_desktop_speaking() {
-        use ThemeMode::{Dark, Light};
-        let mut look = Look::default();
-        assert!(!look.window_reported(Light), "the first report is gpui's default");
-        assert!(!look.window_reported(Light), "a repeat on an unrelated window event");
-        assert_eq!(
-            look.appearance.resolve(look.desktop),
-            Dark,
-            "with no portal, System stays dark"
-        );
-        assert!(look.window_reported(Dark));
-        assert_eq!(look.desktop, Some(Dark));
-        assert!(look.window_reported(Light), "the desktop's toggle");
-        assert_eq!(look.appearance.resolve(look.desktop), Light);
-    }
-
-    #[test]
-    fn the_portal_colour_scheme_reads_as_gpui_reads_it() {
-        assert_eq!(color_scheme(1), Some(ThemeMode::Dark));
-        assert_eq!(color_scheme(2), Some(ThemeMode::Light));
-        assert_eq!(
-            color_scheme(0),
-            Some(ThemeMode::Light),
-            "matches the live updates, which report no preference as light"
-        );
-        assert_eq!(color_scheme(7), None);
-    }
-
-    #[test]
-    fn the_appearance_survives_a_restart() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("ui.toml");
-        Prefs::load(path.clone()).set(Appearance::KEY, &Appearance::Light);
-        assert_eq!(
-            std::fs::read_to_string(&path).unwrap().trim(),
-            "\"display.appearance\" = \"light\"",
-            "readable when edited by hand"
-        );
-        assert_eq!(
-            Prefs::load(path.clone()).get::<Appearance>(Appearance::KEY),
-            Some(Appearance::Light)
-        );
-        std::fs::write(&path, "\"display.appearance\" = \"sepia\"\n").unwrap();
-        assert_eq!(Prefs::load(path).get::<Appearance>(Appearance::KEY), None);
     }
 
     #[test]
