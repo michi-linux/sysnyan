@@ -36,7 +36,6 @@ Open items from upstream's "Not in scope yet" (`DESIGN.md`), in no particular or
 
 Also open:
 
-- Intel GPU support is tested against fixtures only, not on hardware.
 - Document enabling `sysnyan-helper` (energy, SMART, per-process network), which is off by default.
 
 ## Not planned
