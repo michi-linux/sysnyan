@@ -6,7 +6,7 @@ A system monitor for Linux desktops: a small collector daemon that records what
 your machine is doing, and a native app that shows it live and as history.
 
 Sysnyan is a fork of [mah3uz/sysman](https://github.com/mah3uz/sysman) (MIT) made for
-[Michi Linux](https://github.com/michi-linux): its own icon, one theme (Michi Carbonfox) and custom themes.
+[Michi Linux](https://github.com/michilinux): its own icon, one theme (Michi Carbonfox) and custom themes.
 
 - **`sysnyand`** runs as a user service. Every 2 seconds it samples CPU, memory,
   pressure, sensors, GPUs, disks, network, processes and more. It keeps a crash
@@ -37,7 +37,7 @@ kernel documentation and are marked unverified.
 ### Debian and Ubuntu
 
 Download `sysnyan_<version>-1_amd64.deb` from the
-[latest release](https://github.com/michi-linux/sysnyan/releases/latest) (Ubuntu 22.04
+[latest release](https://github.com/michilinux/sysnyan/releases/latest) (Ubuntu 22.04
 or newer, Debian 12 or newer) and install it with its dependencies:
 
 ```bash

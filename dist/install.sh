@@ -4,7 +4,7 @@
 #   ./install.sh --uninstall [--purge]
 set -eu
 
-repo=michi-linux/sysnyan
+repo=michilinux/sysnyan
 prefix=/usr/local
 manifest=$prefix/share/sysnyan/install-manifest
 bins='sysnyand sysnyan sysnyan-helper'

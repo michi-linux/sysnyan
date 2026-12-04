@@ -82,7 +82,7 @@ Depends: $depends
 Recommends: smartmontools
 Section: utils
 Priority: optional
-Homepage: https://github.com/michi-linux/sysnyan
+Homepage: https://github.com/michilinux/sysnyan
 Description: System monitor for Linux
  A metrics collector daemon with crash log and history, and a GPUI desktop app.
  An optional privileged helper adds SMART drive health, CPU package power,

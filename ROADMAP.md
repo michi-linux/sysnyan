@@ -16,7 +16,7 @@ open. Nothing here has a date.
 
 ## Next
 
-1. **Custom themes**, tracked in [#1](https://github.com/michi-linux/sysnyan/issues/1): a combobox instead of one
+1. **Custom themes**, tracked in [#1](https://github.com/michilinux/sysnyan/issues/1): a combobox instead of one
    button per theme, the format documented, an example theme shipped, live reload, and theme errors shown in Settings.
 2. **Alerts in `sysnyand`.** The one item left from upstream's plan (`DESIGN.md`, "Status and next steps"). Evaluated
    in the daemon so they fire with the app closed, delivered as freedesktop notifications using the symbolic icon.
